@@ -51,6 +51,8 @@ For production, run `npm run build` and `npm start`, then open http://localhost:
 
 ## Demonstration
 
+![IncidentLens operations overview showing incident metrics, activity and service health](overview.png)
+
 Load sample data, select a service card, open an incident and add an investigation update. Resolve it with a root cause and return to Overview to see the updated health and counts. Use **Simulate incident** to create a critical outage for a selected service.
 
 ## API
