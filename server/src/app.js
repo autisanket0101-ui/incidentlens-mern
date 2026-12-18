@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import { Incident, services, severities, statuses } from './model.js';
+import { seedSamples } from './seed-data.js';
 
 function validate(body, partial = false) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) return 'Expected a JSON object.';
@@ -88,22 +89,9 @@ export function createApp() {
     res.json(incident);
   });
   app.post('/api/demo/seed', async (_req, res) => {
-    if (await Incident.exists({})) return res.status(409).json({ error: 'Sample data can only be loaded into an empty workspace.' });
-    const samples = [
-      ['Checkout requests failing', 'Checkout API', 'Critical', 'Investigating', 'A recent change increased checkout errors.', 'Alex'],
-      ['Login response time increased', 'Login API', 'High', 'Reported', 'Users are waiting longer to sign in.', 'Priya'],
-      ['Search results delayed', 'Search API', 'Medium', 'Reported', 'Search results arrive slowly.', ''],
-      ['Database connection recovered', 'Database', 'High', 'Resolved', 'Connection pool reached its limit.', 'Sam']
-    ];
-    const now = Date.now();
-    const created = await Incident.insertMany(samples.map(([title, service, severity, status, description, owner], i) => {
-      const createdAt = new Date(now - (i + 1) * 86400000 / 2);
-      return { title, service, severity, status, description, owner, createdAt,
-        resolvedAt: status === 'Resolved' ? new Date(+createdAt + 45 * 60000) : null,
-        rootCause: status === 'Resolved' ? 'Connection pool configuration corrected.' : '',
-        timeline: [{ message: 'Sample incident reported', author: owner || 'Unassigned', at: createdAt }] };
-    }));
-    res.status(201).json({ count: created.length });
+    const count = await seedSamples();
+    if (!count) return res.status(409).json({ error: 'Sample data can only be loaded into an empty workspace.' });
+    res.status(201).json({ count });
   });
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Endpoint not found.' }));
   app.use((error, _req, res, _next) => {
