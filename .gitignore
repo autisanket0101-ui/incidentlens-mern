@@ -6,4 +6,5 @@ client/dist/
 coverage/
 *.log
 .mongodb/
+.mongodb-local/
 

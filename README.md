@@ -25,7 +25,17 @@ npm run install:all
 npm run dev:local
 ```
 
-Open http://127.0.0.1:5173. This starts a local MongoDB process, loads four sample incidents into an empty database and starts the API and client. The first run downloads a MongoDB binary and needs internet access. Data persists in the ignored `server/.mongodb` directory. Stop the process with Ctrl+C.
+Open http://127.0.0.1:5173. This starts a local MongoDB process, loads four sample incidents into an empty database and starts the API and client. The first run downloads a MongoDB binary and needs internet access. Data persists in the ignored `server/.mongodb-local` directory. Stop the process with Ctrl+C.
+
+If the default ports are busy, stop the other app or choose different ports in PowerShell before starting
+
+```powershell
+$env:INCIDENTLENS_API_PORT = '5500'
+$env:INCIDENTLENS_WEB_PORT = '5573'
+npm.cmd run dev:local
+```
+
+Then open http://127.0.0.1:5573.
 
 ### Using your own MongoDB
 
