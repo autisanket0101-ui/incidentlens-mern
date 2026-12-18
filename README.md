@@ -18,11 +18,24 @@ React renders the console and calls the Express API through a small request help
 
 ## Setup
 
+For the easiest local demonstration, install Node.js 20.19+ or 22.12+, then run
+
+```powershell
+npm run install:all
+npm run dev:local
+```
+
+Open http://127.0.0.1:5173. This starts a local MongoDB process, loads four sample incidents into an empty database and starts the API and client. The first run downloads a MongoDB binary and needs internet access. Data persists in the ignored `server/.mongodb` directory. Stop the process with Ctrl+C.
+
+### Using your own MongoDB
+
 1. Install Node.js 20.19+ or 22.12+ and MongoDB, or obtain a MongoDB Atlas connection string.
 2. Open a terminal in the project folder and run `npm run install:all`.
 3. Copy `server/.env.example` to `server/.env` and set `MONGODB_URI` to your connection string.
 4. Start MongoDB, then run `npm run dev`.
 5. Open http://127.0.0.1:5173. Select **Load sample data** to populate the dashboard.
+
+You can also run `npm run seed --prefix server` from the project root after configuring MongoDB. The command loads the sample dataset into an empty workspace and leaves existing incidents unchanged. Connection strings belong in the ignored `server/.env` file.
 
 For production, run `npm run build` and `npm start`, then open http://localhost:5000.
 
