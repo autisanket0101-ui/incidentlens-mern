@@ -68,7 +68,7 @@ export function createApp() {
     const error = validate(req.body, true);
     if (error) return res.status(400).json({ error });
     const incident = await Incident.findOneAndUpdate({ _id: req.params.id, status: { $ne: 'Resolved' } },
-      { $set: req.body, $push: { timeline: entry('Incident details updated', req.body.owner) } }, { new: true, runValidators: true });
+      { $set: req.body, $push: { timeline: entry('Incident details updated', req.body.owner) } }, { returnDocument: 'after', runValidators: true });
     if (!incident) return res.status(404).json({ error: 'Active incident not found.' });
     res.json(incident);
   });
@@ -76,7 +76,7 @@ export function createApp() {
     const { message, author } = req.body || {};
     if (typeof message !== 'string' || !message.trim() || message.length > 1000 || (author !== undefined && (typeof author !== 'string' || author.length > 80))) return res.status(400).json({ error: 'Provide a note up to 1000 characters and an author up to 80 characters.' });
     const incident = await Incident.findOneAndUpdate({ _id: req.params.id, status: { $ne: 'Resolved' } },
-      { $push: { timeline: entry(message.trim(), author) }, $set: { status: 'Investigating' } }, { new: true, runValidators: true });
+      { $push: { timeline: entry(message.trim(), author) }, $set: { status: 'Investigating' } }, { returnDocument: 'after', runValidators: true });
     if (!incident) return res.status(404).json({ error: 'Active incident not found.' });
     res.json(incident);
   });
@@ -84,7 +84,7 @@ export function createApp() {
     const { rootCause } = req.body || {};
     if (typeof rootCause !== 'string' || !rootCause.trim() || rootCause.length > 2000) return res.status(400).json({ error: 'A resolution note of up to 2000 characters is required.' });
     const incident = await Incident.findOneAndUpdate({ _id: req.params.id, status: { $ne: 'Resolved' } },
-      { $set: { status: 'Resolved', rootCause: rootCause.trim(), resolvedAt: new Date() }, $push: { timeline: entry('Resolved: ' + rootCause.trim().slice(0, 980)) } }, { new: true, runValidators: true });
+      { $set: { status: 'Resolved', rootCause: rootCause.trim(), resolvedAt: new Date() }, $push: { timeline: entry('Resolved: ' + rootCause.trim().slice(0, 980)) } }, { returnDocument: 'after', runValidators: true });
     if (!incident) return res.status(404).json({ error: 'Active incident not found.' });
     res.json(incident);
   });
