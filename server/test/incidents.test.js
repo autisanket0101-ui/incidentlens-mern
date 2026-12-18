@@ -8,7 +8,7 @@ import { createApp } from '../src/app.js';
 let mongo;
 const app = createApp();
 before(async () => {
-  mongo = await MongoMemoryServer.create();
+  mongo = await MongoMemoryServer.create({ binary: { version: '7.0.24' } });
   await mongoose.connect(mongo.getUri());
 });
 after(async () => {
