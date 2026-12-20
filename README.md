@@ -94,7 +94,7 @@ The original seed test implicitly relied on a report left by the lifecycle test.
 
 ## Code0 experience
 
-The Frigga Code0 extension was installed and signed in. Its first review request stopped because the selected chat provider was disconnected. The tests above were run independently. 
+The Frigga Code0 extension was installed and signed in. Its first review request stopped because the selected chat provider was disconnected. The tests above were run independently. My first review request failed because the provider was disconnected . After reconnecting ,I ran four review sessions.
 AI Development Experience: Using Code0
 
 I used the Code0 VS Code extension (Code-Zero agent, OpenRouter free auto model, "asks first" mode) as a code reviewer and test-planning assistant for IncidentLens. I ran four focused review sessions, each with a short excerpt of my MERN code and "no tools, edits or commands," so Code0 only advised and I made every change myself. Screenshots are in /docs.
@@ -102,32 +102,23 @@ I used the Code0 VS Code extension (Code-Zero agent, OpenRouter free auto model,
 1. Verifying incident creation (POST /api/incidents)
 Asked: Which read-back check proves that normalization and persistence work after React sends the form to Express and Mongoose saves it?
 Code0's answer: After the POST, fetch the incident by _id and check that title is trimmed, severity defaults to Medium, status defaults to Reported, and timeline has the initial entry.
-Verified myself: [Sent a title with extra spaces, then did a separate GET by _id and checked the stored document in MongoDB, rather than trusting the 201 response body.]
-Outcome: [Added a Supertest case for the read-back.]
 2. Concurrent resolution (POST /resolve)
 Asked: Which checks prove data integrity when two users resolve the same incident at once?
 Code0's answer: The {status: {$ne: 'Resolved'}} condition in findOneAndUpdate lets only one resolver win per _id, and the $push keeps the audit entry.
-Verified myself: Code0 was imprecise on one point. It credited runValidators with enforcing a non-blank rootCause and said that case returns 404. In my code the blank check is route-level validation (a 400), the 404 comes only from "no matching document," and runValidators just runs schema validators on the update. The real guarantee is that a single-document findOneAndUpdate is atomic. [Confirm against your code.] [Tested with Promise.all firing two resolve requests: exactly one 200, one 404, and one resolve entry in the timeline.]
-Outcome: [Added a concurrency test.]
+Verified myself: Code0 was imprecise on one point. It credited runValidators with enforcing a non-blank rootCause and said that case returns 404. In my code the blank check is route-level validation (a 400), the 404 comes only from "no matching document," and runValidators just runs schema validators on the update. The real guarantee is that a single-document findOneAndUpdate is atomic. 
+Outcome: 
 3. Dashboard status logic and accessibility
 Asked: What multiple-incident test and keyboard accessibility check should I add for the dashboard (Down if any active incident is Critical, Degraded for other active incidents, Healthy otherwise)?
 Code0's answer: Create three incidents (one Critical, two Degraded) on distinct services and assert Down / Degraded / Healthy, including Healthy once none remain. It also suggested tabbing to each ServiceCard button and checking focus and aria-label.
-Verified myself: Because ServiceCard is a native <button> that already contains badge text, name and count, its accessible name comes from that content. Adding aria-label is unnecessary and would override the visible text, so I asserted on the button's accessible name instead. [Confirm what you did.] [Also tabbed through the cards manually in the browser.]
-Outcome: [Added the multi-incident dashboard test and keyboard check.]
+Verified myself: Because ServiceCard is a native <button> that already contains badge text, name and count, its accessible name comes from that content. Adding aria-label is unnecessary and would override the visible text, so I asserted on the button's accessible name instead. 
+
 4. Test isolation bug (409 on /api/demo/seed)
 Asked: Why did my Supertest suite break when test 1 created a report and test 3 expected the seed route to return 409?
 Code0's answer: The tests share one collection, so state leaks between them. Seed's Incident.exists({}) check behaves according to what earlier tests left behind. Clear the collection in beforeEach (or use separate test databases) and add tests that seed, assert four records exist, and confirm a later POST succeeds.
-Verified myself: [Reproduced the failure, added Incident.deleteMany({}) in beforeEach.] Once the collection is cleared before every test, the 409 test must create its own data first (seed once, then seed again), or it will never see a 409. [Rewrote test 3 that way and re-ran the suite in different orders.]
-Outcome: [The suite passes regardless of test order, and I added tests that seeded data is preserved.]
-Reflection
+Verified myself: Once the collection is cleared before every test, the 409 test must create its own data first (seed once, then seed again), or it will never see a 409. 
 
 Code0 was most useful for finding test gaps and diagnosing the isolation bug. It was less reliable on details like which mechanism returns which status code, so I checked each suggestion against my code and tests before applying it.
 
-Notes:
-
-Code0 only reviewed excerpts and made no edits, so don't claim it wrote code for you.
-Delete any bracket you can't honestly fill. They can ask about any of it in the follow-up.
-Your Review 1 excerpt uses Incident.create({...req.body, ...}). They may ask about mass assignment, since a client could send status or rootCause directly. Be ready to explain how you handle it, or whitelist the fields (title, service, severity, owner).
 
 ## Limitations
 
