@@ -116,8 +116,8 @@ Verified myself: Because ServiceCard is a native <button> that already contains 
 Asked: Why did my Supertest suite break when test 1 created a report and test 3 expected the seed route to return 409?
 Code0's answer: The tests share one collection, so state leaks between them. Seed's Incident.exists({}) check behaves according to what earlier tests left behind. Clear the collection in beforeEach (or use separate test databases) and add tests that seed, assert four records exist, and confirm a later POST succeeds.
 Verified myself: Once the collection is cleared before every test, the 409 test must create its own data first (seed once, then seed again), or it will never see a 409.
-Code0 1.jpeg
-Code0 2.jpeg
+[Code0 1.jpeg]
+[Code0 2.jpeg]
 
 Code0 was most useful for finding test gaps and diagnosing the isolation bug. It was less reliable on details like which mechanism returns which status code, so I checked each suggestion against my code and tests before applying it.
 
