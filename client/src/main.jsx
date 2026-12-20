@@ -94,12 +94,19 @@ function Detail({ incident, onClose, onUpdate, busy }) {
   const [mode, setMode] = useState('');
   const path = '/incidents/' + incident._id;
   const closed = incident.status === 'Resolved';
+  function toggleEdit() {
+    // A note can advance the status while this dialog stays open.
+    setOwner(incident.owner);
+    setSeverity(incident.severity);
+    setStatus(incident.status);
+    setMode(mode === 'owner' ? '' : 'owner');
+  }
   return <Modal title={incident.title} subtitle={incident.service + ' · Reported ' + time(incident.createdAt)} onClose={onClose}>
     <div className="detail">
       <div className="badge-row"><Badge value={incident.severity}/><Badge value={incident.status} kind="status"/></div>
       <p className="description">{incident.description || 'No description provided.'}</p>
       <div className="owner-box"><span>Incident owner</span><strong>{incident.owner || 'Unassigned'}</strong>
-        {!closed && <button onClick={() => setMode(mode === 'owner' ? '' : 'owner')}>Edit details</button>}</div>
+        {!closed && <button onClick={toggleEdit} disabled={busy}>Edit details</button>}</div>
       {mode === 'owner' && <form className="form" onSubmit={async e => { e.preventDefault(); if (await onUpdate(path, 'PATCH', { owner, severity, status })) setMode(''); }}>
         <label>Owner<input value={owner} onChange={e => setOwner(e.target.value)} maxLength={80}/></label>
         <div className="two"><label>Severity<select value={severity} onChange={e => setSeverity(e.target.value)}>{severities.map(s => <option key={s}>{s}</option>)}</select></label>
@@ -126,7 +133,7 @@ function Trend({ days, onInspect }) {
   return <section className="card trend"><div className="card-head"><div><p className="eyebrow">ACTIVITY</p><h2>Incident volume</h2></div><span className="period">Last 7 days</span></div>
     <div className="chart" aria-label="Incidents reported per day">
       <div className="gridlines">{[1, .75, .5, .25, 0].map(n => <span key={n}>{Math.round(max * n)}</span>)}</div>
-      <div className="bars">{days.map((d, i) => <button key={d.date} className={'bar-col ' + (selected === i ? 'selected' : '')} onClick={() => setSelected(selected === i ? null : i)} aria-label={d.date + ': ' + d.count + ' incidents'}>
+      <div className="bars">{days.map((d, i) => <button key={d.date} className={'bar-col ' + (selected === i ? 'selected' : '')} onClick={() => setSelected(selected === i ? null : i)} aria-pressed={selected === i} aria-label={d.date + ': ' + d.count + ' incidents'}>
         <span className="bar-space"><span className="bar" style={{ height: Math.max(2, d.count / max * 100) + '%' }}><b>{d.count}</b></span></span>
         <small>{new Date(d.date + 'T12:00:00Z').toLocaleDateString(undefined, { weekday: 'short', timeZone: 'UTC' })}</small>
       </button>)}</div>
@@ -202,7 +209,14 @@ function App() {
     try {
       const result = await request(path, method, body);
       if (selected && result._id === selected._id) setSelected(result);
-      await refresh(); setNotice(message); return result;
+      // The write succeeded. A failed reload should never invite a second POST.
+      try {
+        await refresh();
+        setNotice(message);
+      } catch {
+        setError(message + '. The dashboard could not refresh. Retry to reload the latest data.');
+      }
+      return result;
     } catch (e) { setError(e.message); return null; } finally { setBusy(false); }
   }
   async function create(body) {
@@ -256,7 +270,7 @@ function App() {
         {page === 'Services' && <><ServiceCards health={summary.health} onSelect={selectService}/>
           <p className="explanation">Healthy means no active incidents. Degraded means at least one active incident. Down means a critical incident is active. Select a service to inspect its incidents.</p></>}
         {page === 'Incidents' && <section className="card register"><div className="filters">
-          <label className="search-field"><Icon name="search" size={18}/><input placeholder="Search incidents…" value={search} onChange={e => setSearch(e.target.value)}/></label>
+          <label className="search-field"><Icon name="search" size={18}/><input aria-label="Search incidents" placeholder="Search incidents…" value={search} onChange={e => setSearch(e.target.value)}/></label>
           <select aria-label="Filter severity" value={severity} onChange={e => setSeverity(e.target.value)}>{['All', ...severities].map(s => <option key={s} value={s}>{s === 'All' ? 'All severities' : s}</option>)}</select>
           <select aria-label="Filter status" value={status} onChange={e => setStatus(e.target.value)}>{['All', ...statuses].map(s => <option key={s} value={s}>{s === 'All' ? 'All statuses' : s}</option>)}</select>
           <select aria-label="Filter service" value={service} onChange={e => setService(e.target.value)}>{['All', ...services].map(s => <option key={s} value={s}>{s === 'All' ? 'All services' : s}</option>)}</select>
